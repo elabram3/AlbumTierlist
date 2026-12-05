@@ -123,6 +123,10 @@ button.danger.confirm{background:#ff4d4d;color:#17171b;border-color:#ff4d4d}
 .lib-x{background:none;border:0;color:var(--muted);font-size:16px;padding:8px;line-height:1}
 .lib-empty{color:var(--muted);text-align:center;padding:24px 0}
 .lib-clear{align-self:center;margin-top:8px}
+.fl{display:inline-flex;gap:2px;vertical-align:-2px;margin-left:6px}
+.fl svg{display:block}
+.lib-txt .fl,.lib-art-sub .fl{display:inline-flex}
+.lib-stat .avg .fl{display:flex;margin:5px 0 1px}
 .lib-art-head{display:flex;align-items:center;gap:10px;min-width:0}
 .lib-art-head button{background:none;border:0;color:var(--muted);font-weight:700;padding:6px 0;white-space:nowrap}
 .lib-art-head h3{margin:0;font-family:var(--display);font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -753,7 +757,17 @@ function renderHist(){
 }
 let histTimer=null;
 // ===== mis álbumes =====
-let libSort="fecha",libArtist=null;
+let libSort="fecha",libArtist=null,flUid=0;
+function flamesEl(val,size){
+  const w=document.createElement("span");w.className="fl";w.setAttribute("aria-hidden","true");
+  const fill=Math.max(0,Math.min(5,val/2)),h=Math.round(size*1.2);
+  const d="M5 0C6.2 2.64 9.5 4.56 9.5 7.92C9.5 10.44 7.5 12 5 12C2.5 12 .5 10.44 .5 7.92C.5 6 1.7 4.8 2.6 3.36C2.7 5.04 3.3 6 4.1 6.36C3.7 3.96 4.2 1.68 5 0Z";
+  for(let i=0;i<5;i++){
+    const part=Math.max(0,Math.min(1,fill-i)),id="flg"+(flUid++);
+    w.insertAdjacentHTML("beforeend",`<svg width="${size}" height="${h}" viewBox="0 0 10 12"><defs><linearGradient id="${id}"><stop offset="${part}" stop-color="#ff6a2b"/><stop offset="${part}" stop-color="rgba(255,255,255,.16)"/></linearGradient></defs><path d="${d}" fill="url(#${id})"/></svg>`);
+  }
+  return w;
+}
 const artKey=a=>(a||"Sin artista").trim().toLowerCase();
 function fmtDate(ts){try{return new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})}catch(e){return""}}
 function renderLib(){
@@ -764,6 +778,7 @@ function renderLib(){
     const avg=all.reduce((a,e)=>a+e.score,0)/all.length;
     const best=[...all].sort((a,b)=>b.score-a.score||b.ts-a.ts)[0];
     stat(all.length,all.length===1?"álbum":"álbumes");stat(avg.toFixed(1),"promedio");stat(fmtScore(best.score),best.album);
+    const pb=st.children[1].querySelector("b");pb.classList.add("avg");pb.appendChild(flamesEl(avg,11));
   }
   const q=$("libQ").value.trim().toLowerCase();
   const box=$("libList");box.innerHTML="";
@@ -780,7 +795,7 @@ function renderLib(){
       let cov;if(best.cover){cov=document.createElement("img");cov.src=best.cover;cov.alt="";cov.loading="lazy";cov.style.borderRadius="50%"}else{cov=document.createElement("div");cov.className="ph-cov";cov.style.borderRadius="50%"}
       const t=document.createElement("div");t.className="lib-txt";
       const b=document.createElement("b");b.textContent=g.name;
-      const sp=document.createElement("span");sp.textContent=g.items.length+(g.items.length===1?" álbum":" álbumes")+" · promedio "+avg.toFixed(1);
+      const sp=document.createElement("span");sp.textContent=g.items.length+(g.items.length===1?" álbum":" álbumes")+" · promedio "+avg.toFixed(1);sp.appendChild(flamesEl(avg,10));
       t.append(b,sp);
       const ar=document.createElement("span");ar.className="lib-sc";ar.textContent="›";ar.style.color="var(--muted)";
       r.append(cov,t,ar);
@@ -801,7 +816,8 @@ function renderLib(){
     const h3=document.createElement("h3");h3.textContent=src[0].artist||"Sin artista";
     h.append(bk,h3);box.appendChild(h);
     const sub=document.createElement("div");sub.className="lib-art-sub";
-    sub.textContent=src.length+(src.length===1?" álbum":" álbumes")+" · promedio "+(src.reduce((s,e)=>s+e.score,0)/src.length).toFixed(1);
+    const aAvg=src.reduce((s,e)=>s+e.score,0)/src.length;
+    sub.textContent=src.length+(src.length===1?" álbum":" álbumes")+" · promedio "+aAvg.toFixed(1);sub.appendChild(flamesEl(aAvg,11));
     box.appendChild(sub);
   }
   else if(libSort==="nota")list.sort((a,b)=>b.score-a.score||b.ts-a.ts);
