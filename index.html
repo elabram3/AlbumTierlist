@@ -100,6 +100,29 @@ button.danger.confirm{background:#ff4d4d;color:#17171b;border-color:#ff4d4d}
 .hist-item .nm{display:block;width:92px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist-item .sc{position:absolute;top:66px;left:6px;background:rgba(10,10,14,.82);color:#fff;font-family:var(--display);font-weight:800;font-size:13px;padding:2px 8px;border-radius:999px}
 .hist-item .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;padding:0;background:rgba(10,10,14,.7);color:#fff;font-size:13px;line-height:24px;text-align:center;cursor:pointer}
+.lib{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.lib-in{max-width:560px;margin:0 auto;padding-block:calc(14px + env(safe-area-inset-top,0px)) calc(40px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.lib-back{align-self:flex-start;background:none;border:0;color:var(--muted);font-weight:700;padding:6px 0}
+.lib-title{margin:0;font-family:var(--display);font-weight:800;font-size:32px;letter-spacing:-.02em}
+.lib-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lib-stat{background:var(--panel);border-radius:14px;padding:10px 12px;min-width:0}
+.lib-stat b{display:block;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.lib-stat span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-q{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:11px 14px;font:inherit}
+.lib-sort{display:flex;gap:6px;flex-wrap:wrap}
+.lib-sort button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px}
+.lib-sort button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.lib-list{display:flex;flex-direction:column;gap:8px}
+.lib-row{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:8px;cursor:pointer;min-width:0}
+.lib-row img,.lib-row .ph-cov{width:56px;height:56px;flex:0 0 56px;border-radius:10px;object-fit:cover;background:var(--row)}
+.lib-txt{flex:1;min-width:0}
+.lib-txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-txt span{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-sc{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;padding-inline:4px}
+.lib-x{background:none;border:0;color:var(--muted);font-size:16px;padding:8px;line-height:1}
+.lib-empty{color:var(--muted);text-align:center;padding:24px 0}
+.lib-clear{align-self:center;margin-top:8px}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet-card{width:100%;max-width:560px;box-sizing:border-box;background:var(--panel);border-radius:20px 20px 0 0;
   padding-block:18px calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -147,7 +170,7 @@ a (prefers-reduced-motion:reduce){.tile{transition:none}}
   <section class="hist" id="hist" hidden>
     <div class="hist-head">
       <h3>Tus últimos tops</h3>
-      <button type="button" class="hist-clear" id="histClear">Borrar historial</button>
+      <button type="button" class="hist-clear" id="libOpen">Ver todos ›</button>
     </div>
     <div class="hist-row" id="histRow"></div>
   </section>
@@ -192,6 +215,23 @@ a (prefers-reduced-motion:reduce){.tile{transition:none}}
         <button type="button" class="ghost" id="sheetReset">Restablecer</button>
         <button type="button" id="sheetDone">Listo</button>
       </div>
+    </div>
+  </div>
+  <div class="lib" id="lib" hidden>
+    <div class="lib-in">
+      <div class="lib-top">
+        <button type="button" class="lib-back" id="libBack" aria-label="Regresar">‹ Regresar</button>
+      </div>
+      <h2 class="lib-title">Mis álbumes</h2>
+      <div class="lib-stats" id="libStats"></div>
+      <input type="search" id="libQ" class="lib-q" placeholder="Buscar en mis álbumes" autocomplete="off">
+      <div class="lib-sort" role="group" aria-label="Ordenar">
+        <button type="button" data-sort="fecha" class="on">Recientes</button>
+        <button type="button" data-sort="nota">Mejor calificados</button>
+        <button type="button" data-sort="az">A–Z</button>
+      </div>
+      <div class="lib-list" id="libList"></div>
+      <button type="button" class="hist-clear lib-clear" id="histClear">Borrar historial</button>
     </div>
   </div>
   <div class="full" id="full" hidden>
@@ -671,7 +711,7 @@ $("previewImg2").addEventListener("click",()=>openFull($("previewImg2").src));
 $("full").addEventListener("click",()=>{$("full").hidden=true});
 
 // ===== historial =====
-const HKEY="albumtierlist.historial",HMAX=10;
+const HKEY="albumtierlist.historial",HMAX=2000,HSHOW=10;
 function loadHist(){try{const h=JSON.parse(localStorage.getItem(HKEY));return Array.isArray(h)?h:[]}catch(e){return[]}}
 function saveHist(h){try{localStorage.setItem(HKEY,JSON.stringify(h))}catch(e){}}
 function rememberTop(){
@@ -690,7 +730,8 @@ function openTop(e){
 }
 function renderHist(){
   const h=loadHist(),row=$("histRow");row.innerHTML="";$("hist").hidden=!h.length;
-  h.forEach(e=>{
+  if(!$("lib").hidden)renderLib();
+  h.slice(0,HSHOW).forEach(e=>{
     const b=document.createElement("div");b.className="hist-item";b.tabIndex=0;b.setAttribute("role","button");
     b.setAttribute("aria-label",`Abrir ${e.album}, ${fmtScore(e.score)} de 10`);
     let cov;
@@ -707,6 +748,47 @@ function renderHist(){
   });
 }
 let histTimer=null;
+// ===== mis álbumes =====
+let libSort="fecha";
+function fmtDate(ts){try{return new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})}catch(e){return""}}
+function renderLib(){
+  const all=loadHist();
+  const st=$("libStats");st.innerHTML="";
+  const stat=(v,l)=>{const d=document.createElement("div");d.className="lib-stat";const b=document.createElement("b");b.textContent=v;const s=document.createElement("span");s.textContent=l;d.append(b,s);st.appendChild(d)};
+  if(all.length){
+    const avg=all.reduce((a,e)=>a+e.score,0)/all.length;
+    const best=[...all].sort((a,b)=>b.score-a.score||b.ts-a.ts)[0];
+    stat(all.length,all.length===1?"álbum":"álbumes");stat(avg.toFixed(1),"promedio");stat(fmtScore(best.score),best.album);
+  }
+  const q=$("libQ").value.trim().toLowerCase();
+  let list=all.filter(e=>!q||(e.album+" "+e.artist).toLowerCase().includes(q));
+  if(libSort==="nota")list.sort((a,b)=>b.score-a.score||b.ts-a.ts);
+  else if(libSort==="az")list.sort((a,b)=>a.album.localeCompare(b.album,"es",{sensitivity:"base"}));
+  else list.sort((a,b)=>b.ts-a.ts);
+  const box=$("libList");box.innerHTML="";
+  if(!list.length){const p=document.createElement("p");p.className="lib-empty";p.textContent=all.length?"No hay álbumes con ese nombre.":"Aún no has calificado álbumes. Crea tus imágenes para guardar el primero.";box.appendChild(p)}
+  list.forEach(e=>{
+    const r=document.createElement("div");r.className="lib-row";r.tabIndex=0;r.setAttribute("role","button");
+    let cov;if(e.cover){cov=document.createElement("img");cov.src=e.cover;cov.alt="";cov.loading="lazy"}else{cov=document.createElement("div");cov.className="ph-cov"}
+    const t=document.createElement("div");t.className="lib-txt";
+    const b=document.createElement("b");b.textContent=e.album;
+    const s=document.createElement("span");s.textContent=[e.artist,fmtDate(e.ts)].filter(Boolean).join(" · ");
+    t.append(b,s);
+    const sc=document.createElement("span");sc.className="lib-sc";sc.textContent=fmtScore(e.score);
+    const x=document.createElement("button");x.type="button";x.className="lib-x";x.textContent="✕";x.setAttribute("aria-label","Quitar "+e.album);
+    x.addEventListener("click",ev=>{ev.stopPropagation();saveHist(loadHist().filter(y=>y.key!==e.key));renderHist();renderLib()});
+    r.append(cov,t,sc,x);
+    const open=()=>{$("lib").hidden=true;document.body.style.overflow="";openTop(e)};
+    r.addEventListener("click",open);r.addEventListener("keydown",ev=>{if(ev.key==="Enter")open()});
+    box.appendChild(r);
+  });
+}
+$("libOpen").addEventListener("click",()=>{$("libQ").value="";renderLib();$("lib").hidden=false;$("lib").scrollTop=0;document.body.style.overflow="hidden"});
+$("libBack").addEventListener("click",()=>{$("lib").hidden=true;document.body.style.overflow=""});
+$("libQ").addEventListener("input",renderLib);
+document.querySelectorAll(".lib-sort button").forEach(b=>b.addEventListener("click",()=>{
+  libSort=b.dataset.sort;document.querySelectorAll(".lib-sort button").forEach(x=>x.classList.toggle("on",x===b));renderLib()}));
+
 $("histClear").addEventListener("click",()=>{
   const b=$("histClear");
   if(!b.classList.contains("confirm")){b.classList.add("confirm");b.textContent="¿Seguro? Toca otra vez";
