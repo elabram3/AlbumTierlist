@@ -119,6 +119,9 @@ button.danger.confirm{background:#ff4d4d;color:#17171b;border-color:#ff4d4d}
 .lib-txt{flex:1;min-width:0}
 .lib-txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-txt span{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-scw{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:0 0 auto}
+.lib-scw .fl{display:inline-flex;margin-left:0}
+@media (min-width:520px){.lib-scw{flex-direction:row-reverse;align-items:center;gap:10px}}
 .lib-sc{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;padding-inline:4px}
 .lib-x{background:none;border:0;color:var(--muted);font-size:16px;padding:8px;line-height:1}
 .lib-empty{color:var(--muted);text-align:center;padding:24px 0}
@@ -830,7 +833,9 @@ function renderLib(){
     const b=document.createElement("b");b.textContent=e.album;
     const s=document.createElement("span");s.textContent=[e.artist,fmtDate(e.ts)].filter(Boolean).join(" · ");
     t.append(b,s);
-    const sc=document.createElement("span");sc.className="lib-sc";sc.textContent=fmtScore(e.score);
+    const sc=document.createElement("div");sc.className="lib-scw";
+    const num=document.createElement("span");num.className="lib-sc";num.textContent=fmtScore(e.score);
+    sc.append(num,flamesEl(e.score,11));
     const x=document.createElement("button");x.type="button";x.className="lib-x";x.textContent="✕";x.setAttribute("aria-label","Quitar "+e.album);
     x.addEventListener("click",ev=>{ev.stopPropagation();saveHist(loadHist().filter(y=>y.key!==e.key));renderHist();renderLib()});
     r.append(cov,t,sc,x);
