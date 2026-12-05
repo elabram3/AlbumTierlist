@@ -93,13 +93,17 @@ button.danger.confirm{background:#ff4d4d;color:#17171b;border-color:#ff4d4d}
 .hist-head h3{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .hist-clear{background:none;border:0;padding:4px 0;color:var(--muted);font-size:12px;font-weight:600}
 .hist-clear.confirm{color:#ff6b6b}
-.hist-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-inline:-4px;padding-inline:4px;scrollbar-width:none}
-.hist-row::-webkit-scrollbar{display:none}
-.hist-item{position:relative;flex:0 0 92px;width:92px;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;background:none;border:0;padding:0;color:var(--fg);text-align:left;cursor:pointer}
-.hist-item img,.hist-item .ph-cov{width:92px;height:92px;border-radius:12px;object-fit:cover;background:var(--row);display:block}
-.hist-item .nm{display:block;width:92px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hist-item .sc{position:absolute;top:66px;left:6px;background:rgba(10,10,14,.82);color:#fff;font-family:var(--display);font-weight:800;font-size:13px;padding:2px 8px;border-radius:999px}
-.hist-item .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;padding:0;background:rgba(10,10,14,.7);color:#fff;font-size:13px;line-height:24px;text-align:center;cursor:pointer}
+.hist-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.hist-item{position:relative;min-width:0;display:flex;flex-direction:column;gap:6px;background:none;border:0;padding:0;color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.hist-cov{position:relative;width:100%;aspect-ratio:1;max-width:100%}
+.hist-cov img,.hist-cov .ph-cov{width:100%;height:100%;border-radius:12px;object-fit:cover;background:var(--row);display:block}
+.hist-item .nm{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-item .sc{position:absolute;bottom:5px;left:5px;background:rgba(10,10,14,.82);color:#fff;font-family:var(--display);font-weight:800;font-size:12px;padding:1px 7px;border-radius:999px}
+.hist-item .x{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;padding:0;background:rgba(10,10,14,.7);color:#fff;font-size:11px;line-height:20px;text-align:center;cursor:pointer}
+.hist-more .hist-cov{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--panel);border:1px dashed var(--line);border-radius:12px;box-sizing:border-box}
+.hist-more .hist-cov b{font-family:var(--display);font-size:22px;line-height:1}
+.hist-more .hist-cov small{color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+.hist-more:hover .hist-cov,.hist-more:focus-visible .hist-cov{border-color:var(--fg)}
 .lib{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .lib-in{max-width:560px;margin:0 auto;padding-block:calc(14px + env(safe-area-inset-top,0px)) calc(40px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
@@ -181,7 +185,6 @@ a (prefers-reduced-motion:reduce){.tile{transition:none}}
   <section class="hist" id="hist" hidden>
     <div class="hist-head">
       <h3>Tus últimos tops</h3>
-      <button type="button" class="hist-clear" id="libOpen">Ver todos ›</button>
     </div>
     <div class="hist-row" id="histRow"></div>
   </section>
@@ -722,7 +725,7 @@ $("previewImg2").addEventListener("click",()=>openFull($("previewImg2").src));
 $("full").addEventListener("click",()=>{$("full").hidden=true});
 
 // ===== historial =====
-const HKEY="albumtierlist.historial",HMAX=2000,HSHOW=10;
+const HKEY="albumtierlist.historial",HMAX=2000,HSHOW=4;
 function loadHist(){try{const h=JSON.parse(localStorage.getItem(HKEY));return Array.isArray(h)?h:[]}catch(e){return[]}}
 function saveHist(h){try{localStorage.setItem(HKEY,JSON.stringify(h))}catch(e){}}
 function rememberTop(){
@@ -745,6 +748,7 @@ function renderHist(){
   h.slice(0,HSHOW).forEach(e=>{
     const b=document.createElement("div");b.className="hist-item";b.tabIndex=0;b.setAttribute("role","button");
     b.setAttribute("aria-label",`Abrir ${e.album}, ${fmtScore(e.score)} de 10`);
+    const box=document.createElement("div");box.className="hist-cov";
     let cov;
     if(e.cover){cov=document.createElement("img");cov.src=e.cover;cov.alt="";cov.loading="lazy"}
     else{cov=document.createElement("div");cov.className="ph-cov"}
@@ -752,11 +756,20 @@ function renderHist(){
     const nm=document.createElement("span");nm.className="nm";nm.textContent=e.album;
     const x=document.createElement("button");x.type="button";x.className="x";x.textContent="✕";x.setAttribute("aria-label","Quitar "+e.album);
     x.addEventListener("click",ev=>{ev.stopPropagation();saveHist(loadHist().filter(y=>y.key!==e.key));renderHist()});
-    b.append(cov,sc,nm,x);
+    box.append(cov,sc,x);b.append(box,nm);
     b.addEventListener("click",()=>openTop(e));
     b.addEventListener("keydown",ev=>{if(ev.key==="Enter")openTop(e)});
     row.appendChild(b);
   });
+  const m=document.createElement("button");m.type="button";m.className="hist-item hist-more";m.id="libOpen";
+  m.setAttribute("aria-label","Ver todos mis álbumes");
+  const mc=document.createElement("div");mc.className="hist-cov";
+  const mb=document.createElement("b");mb.textContent=h.length;
+  const ms=document.createElement("small");ms.textContent="Ver todos";
+  mc.append(mb,ms);
+  const mn=document.createElement("span");mn.className="nm";mn.innerHTML="&nbsp;";
+  m.append(mc,mn);m.addEventListener("click",openLib);
+  row.appendChild(m);
 }
 let histTimer=null;
 // ===== mis álbumes =====
@@ -844,7 +857,7 @@ function renderLib(){
     box.appendChild(r);
   });
 }
-$("libOpen").addEventListener("click",()=>{$("libQ").value="";libArtist=null;renderLib();$("lib").hidden=false;$("lib").scrollTop=0;document.body.style.overflow="hidden"});
+function openLib(){$("libQ").value="";libArtist=null;renderLib();$("lib").hidden=false;$("lib").scrollTop=0;document.body.style.overflow="hidden"}
 $("libBack").addEventListener("click",()=>{$("lib").hidden=true;document.body.style.overflow=""});
 $("libQ").addEventListener("input",renderLib);
 document.querySelectorAll(".lib-sort button").forEach(b=>b.addEventListener("click",()=>{
