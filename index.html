@@ -123,6 +123,10 @@ button.danger.confirm{background:#ff4d4d;color:#17171b;border-color:#ff4d4d}
 .lib-x{background:none;border:0;color:var(--muted);font-size:16px;padding:8px;line-height:1}
 .lib-empty{color:var(--muted);text-align:center;padding:24px 0}
 .lib-clear{align-self:center;margin-top:8px}
+.lib-art-head{display:flex;align-items:center;gap:10px;min-width:0}
+.lib-art-head button{background:none;border:0;color:var(--muted);font-weight:700;padding:6px 0;white-space:nowrap}
+.lib-art-head h3{margin:0;font-family:var(--display);font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lib-art-sub{color:var(--muted);font-size:13px;margin-top:-6px}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet-card{width:100%;max-width:560px;box-sizing:border-box;background:var(--panel);border-radius:20px 20px 0 0;
   padding-block:18px calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -228,7 +232,7 @@ a (prefers-reduced-motion:reduce){.tile{transition:none}}
       <div class="lib-sort" role="group" aria-label="Ordenar">
         <button type="button" data-sort="fecha" class="on">Recientes</button>
         <button type="button" data-sort="nota">Mejor calificados</button>
-        <button type="button" data-sort="az">A–Z</button>
+        <button type="button" data-sort="artista">Por artista</button>
       </div>
       <div class="lib-list" id="libList"></div>
       <button type="button" class="hist-clear lib-clear" id="histClear">Borrar historial</button>
@@ -749,7 +753,8 @@ function renderHist(){
 }
 let histTimer=null;
 // ===== mis álbumes =====
-let libSort="fecha";
+let libSort="fecha",libArtist=null;
+const artKey=a=>(a||"Sin artista").trim().toLowerCase();
 function fmtDate(ts){try{return new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:new Date(ts).getFullYear()!==new Date().getFullYear()?"numeric":undefined})}catch(e){return""}}
 function renderLib(){
   const all=loadHist();
@@ -761,11 +766,46 @@ function renderLib(){
     stat(all.length,all.length===1?"álbum":"álbumes");stat(avg.toFixed(1),"promedio");stat(fmtScore(best.score),best.album);
   }
   const q=$("libQ").value.trim().toLowerCase();
-  let list=all.filter(e=>!q||(e.album+" "+e.artist).toLowerCase().includes(q));
-  if(libSort==="nota")list.sort((a,b)=>b.score-a.score||b.ts-a.ts);
-  else if(libSort==="az")list.sort((a,b)=>a.album.localeCompare(b.album,"es",{sensitivity:"base"}));
-  else list.sort((a,b)=>b.ts-a.ts);
   const box=$("libList");box.innerHTML="";
+  if(libSort==="artista"&&!libArtist){
+    const groups=new Map();
+    all.forEach(e=>{const k=artKey(e.artist);if(!groups.has(k))groups.set(k,{name:e.artist||"Sin artista",items:[]});groups.get(k).items.push(e)});
+    let arts=[...groups.entries()].filter(([k,g])=>!q||k.includes(q));
+    arts.sort((a,b)=>b[1].items.length-a[1].items.length||a[1].name.localeCompare(b[1].name,"es",{sensitivity:"base"}));
+    if(!arts.length){const p=document.createElement("p");p.className="lib-empty";p.textContent=all.length?"No hay artistas con ese nombre.":"Aún no has calificado álbumes.";box.appendChild(p)}
+    arts.forEach(([k,g])=>{
+      const best=[...g.items].sort((a,b)=>b.score-a.score)[0];
+      const avg=g.items.reduce((s,e)=>s+e.score,0)/g.items.length;
+      const r=document.createElement("div");r.className="lib-row";r.tabIndex=0;r.setAttribute("role","button");
+      let cov;if(best.cover){cov=document.createElement("img");cov.src=best.cover;cov.alt="";cov.loading="lazy";cov.style.borderRadius="50%"}else{cov=document.createElement("div");cov.className="ph-cov";cov.style.borderRadius="50%"}
+      const t=document.createElement("div");t.className="lib-txt";
+      const b=document.createElement("b");b.textContent=g.name;
+      const sp=document.createElement("span");sp.textContent=g.items.length+(g.items.length===1?" álbum":" álbumes")+" · promedio "+avg.toFixed(1);
+      t.append(b,sp);
+      const ar=document.createElement("span");ar.className="lib-sc";ar.textContent="›";ar.style.color="var(--muted)";
+      r.append(cov,t,ar);
+      const go=()=>{libArtist=k;$("libQ").value="";renderLib();$("lib").scrollTop=0};
+      r.addEventListener("click",go);r.addEventListener("keydown",ev=>{if(ev.key==="Enter")go()});
+      box.appendChild(r);
+    });
+    return;
+  }
+  let list=all.filter(e=>!q||(e.album+" "+e.artist).toLowerCase().includes(q));
+  if(libSort==="artista"){
+    list=list.filter(e=>artKey(e.artist)===libArtist).sort((a,b)=>b.score-a.score||b.ts-a.ts);
+    const src=all.filter(e=>artKey(e.artist)===libArtist);
+    if(!src.length){libArtist=null;renderLib();return}
+    const h=document.createElement("div");h.className="lib-art-head";
+    const bk=document.createElement("button");bk.type="button";bk.textContent="‹ Artistas";
+    bk.addEventListener("click",()=>{libArtist=null;$("libQ").value="";renderLib()});
+    const h3=document.createElement("h3");h3.textContent=src[0].artist||"Sin artista";
+    h.append(bk,h3);box.appendChild(h);
+    const sub=document.createElement("div");sub.className="lib-art-sub";
+    sub.textContent=src.length+(src.length===1?" álbum":" álbumes")+" · promedio "+(src.reduce((s,e)=>s+e.score,0)/src.length).toFixed(1);
+    box.appendChild(sub);
+  }
+  else if(libSort==="nota")list.sort((a,b)=>b.score-a.score||b.ts-a.ts);
+  else list.sort((a,b)=>b.ts-a.ts);
   if(!list.length){const p=document.createElement("p");p.className="lib-empty";p.textContent=all.length?"No hay álbumes con ese nombre.":"Aún no has calificado álbumes. Crea tus imágenes para guardar el primero.";box.appendChild(p)}
   list.forEach(e=>{
     const r=document.createElement("div");r.className="lib-row";r.tabIndex=0;r.setAttribute("role","button");
@@ -783,11 +823,11 @@ function renderLib(){
     box.appendChild(r);
   });
 }
-$("libOpen").addEventListener("click",()=>{$("libQ").value="";renderLib();$("lib").hidden=false;$("lib").scrollTop=0;document.body.style.overflow="hidden"});
+$("libOpen").addEventListener("click",()=>{$("libQ").value="";libArtist=null;renderLib();$("lib").hidden=false;$("lib").scrollTop=0;document.body.style.overflow="hidden"});
 $("libBack").addEventListener("click",()=>{$("lib").hidden=true;document.body.style.overflow=""});
 $("libQ").addEventListener("input",renderLib);
 document.querySelectorAll(".lib-sort button").forEach(b=>b.addEventListener("click",()=>{
-  libSort=b.dataset.sort;document.querySelectorAll(".lib-sort button").forEach(x=>x.classList.toggle("on",x===b));renderLib()}));
+  libSort=b.dataset.sort;libArtist=null;document.querySelectorAll(".lib-sort button").forEach(x=>x.classList.toggle("on",x===b));renderLib()}));
 
 $("histClear").addEventListener("click",()=>{
   const b=$("histClear");
